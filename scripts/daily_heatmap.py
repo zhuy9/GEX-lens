@@ -17,11 +17,12 @@ import math
 import os
 import sys
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from email.utils import format_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import httpx
 import matplotlib
 
 matplotlib.use("Agg")  # render to files only
@@ -35,6 +36,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 import app  # noqa: E402
 import storage  # noqa: E402
+from api import NASDAQ_HEADERS  # noqa: E402
 from models import Settings  # noqa: E402
 
 SYMBOLS = ("SPY", "QQQ")
@@ -46,6 +48,43 @@ NY = ZoneInfo("America/New_York")
 CMAP = LinearSegmentedColormap.from_list("gex", ["#dc2626", "#fafafa", "#16a34a"])
 CMAP.set_bad("#ffffff")
 LEVELS = (("Call wall", "call_wall_strike"), ("Put wall", "put_wall_strike"), ("Max pain", "max_pain_strike"))
+
+
+def nasdaq_data(path: str, **params: str) -> dict | None:
+    """One GET of an ADR-0007 endpoint. No retry; None on any failure, so the
+    run continues without what this would have added."""
+    try:
+        url = f"https://api.nasdaq.com/api/{path}"
+        response = httpx.get(url, params=params, headers=NASDAQ_HEADERS, timeout=10)
+        body = response.json()
+        return body["data"] if response.status_code == 200 and body["status"]["rCode"] == 200 else None
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return None
+
+
+def closed_notice(info: dict | None, today: date) -> str | None:
+    """The MARKET_CLOSED notice when Nasdaq's calendar puts today strictly
+    between its last and next session
+    (docs/calendar-and-history-source-contract.md); None when there is a
+    session, or the calendar is unreadable or stale."""
+    try:
+        last = datetime.fromisoformat(info["trade_Date"]).date()
+        following = datetime.strptime(info["nextTradeDate"], "%b %d, %Y").date()
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not last < today < following:
+        return None
+    return f"MARKET_CLOSED: no US session on {today} (last {last}, next {following}). No heatmap written."
+
+
+def self_check() -> None:
+    """Offline asserts for the ADR-0007 parsers; every --fixture run (CI included) executes them."""
+    info = {"trade_Date": "2026-12-24T00:00:00", "nextTradeDate": "Dec 28, 2026"}
+    assert closed_notice(info, date(2026, 12, 25))  # holiday between two sessions
+    assert not closed_notice(info, date(2026, 12, 24)) and not closed_notice(info, date(2026, 12, 28))
+    assert not closed_notice(info, date(2026, 12, 30))  # stale calendar: run as usual
+    assert not closed_notice(None, date(2026, 12, 25))  # request failed
+    assert not closed_notice({"trade_Date": "?"}, date(2026, 12, 25))  # unexpected payload
 
 
 def fetch(fixture: bool) -> dict[str, dict]:
@@ -390,9 +429,15 @@ def render(symbol: str, d: dict, f: dict, conversion: dict | None, fixture: bool
 
 def main() -> None:
     fixture = "--fixture" in sys.argv[1:]
+    EXPORTS.mkdir(exist_ok=True)
+    if fixture:
+        self_check()
+    elif notice := closed_notice(nasdaq_data("market-info"), datetime.now(NY).date()):
+        (EXPORTS / "heatmap.md").write_text(notice + "\n")
+        print(notice)
+        return
     data = fetch(fixture)
     conversions = json.loads((ROOT / "reference/conversion_ratios.json").read_text())["ratios"]
-    EXPORTS.mkdir(exist_ok=True)
     text = ["SYNTHETIC FIXTURE DATA -- not real prices", ""] if fixture else []
     text += [
         "# GEX daily data",

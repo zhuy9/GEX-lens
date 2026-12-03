@@ -37,6 +37,7 @@ python ../scripts/daily_heatmap.py
 - **Failure & safety rules:**
   - `UPSTREAM_ACCESS_DENIED` or `UPSTREAM_RATE_LIMITED`: Nasdaq blocked the request — tell the user and **do not retry**.
   - `DIVIDEND_REVIEW_REQUIRED`: The [daily data job](#daily-data-job) stopped — tell the user.
+  - `MARKET_CLOSED` (the only line in `exports/heatmap.md`): No US session today ([ADR-0007](docs/ADR-0007-calendar-and-history-for-the-daily-run.md)) — tell the user and send no images.
   - Never commit generated files or local config (`daily_heatmap.py` uses temporary settings and DuckDB).
   - For a zero-network dry run with synthetic data, pass `--fixture` (outputs are labeled `SYNTHETIC FIXTURE DATA`).
   - Before the 09:30 ET open, prices reflect the prior close and open interest reflects the overnight update. See [ADR-0004](docs/ADR-0004-daily-heatmap-for-agents.md).
