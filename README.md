@@ -222,7 +222,7 @@ The scenario file requires both `manual_rate` and a schedule for the snapshot's 
 
 ## Documentation Index
 
-- **Specs & ADRs:** [PRD](docs/options_analytics_mvp_prd.md) · [ADR-0001](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md) · [ADR-0002](docs/ADR-0002-index-conversion-ratios.md) · [ADR-0003](docs/ADR-0003-automated-dividend-schedules.md) · [ADR-0004](docs/ADR-0004-daily-heatmap-for-agents.md) · [ADR-0005](docs/ADR-0005-gamma-flip-and-vanna.md)
+- **Specs & ADRs:** [PRD](docs/options_analytics_mvp_prd.md) · [ADR-0001](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md) · [ADR-0002](docs/ADR-0002-index-conversion-ratios.md) · [ADR-0003](docs/ADR-0003-automated-dividend-schedules.md) · [ADR-0004](docs/ADR-0004-daily-heatmap-for-agents.md) · [ADR-0005](docs/ADR-0005-gamma-flip-and-vanna.md) · [ADR-0006](docs/ADR-0006-daily-summary-additions.md)
 - **Guides:** [How to read the heatmap](docs/interpret-heatmap.md)
 - **Data contracts:** [Nasdaq option chain](docs/source-contract.md) · [Nasdaq dividends](docs/dividend-source-contract.md) · [NY Fed SOFR](docs/rate-source-contract.md)
 
