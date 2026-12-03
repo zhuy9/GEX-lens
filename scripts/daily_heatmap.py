@@ -15,10 +15,12 @@ it never touches backend/settings.json or your saved snapshots.
 import json
 import math
 import os
+import statistics
 import sys
 import tempfile
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from email.utils import format_datetime
+from itertools import pairwise
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -43,6 +45,7 @@ SYMBOLS = ("SPY", "QQQ")
 EXPORTS = ROOT / "exports"
 STRIKES_SHOWN = 17  # same spot-centered window as the app
 EXPIRATIONS_SHOWN = 8
+RV_SESSIONS = 20  # realized-volatility lookback (ADR-0007)
 NY = ZoneInfo("America/New_York")
 # Same colors as frontend/src/components/GexHeatmap.tsx: red-600, zinc-50, green-600.
 CMAP = LinearSegmentedColormap.from_list("gex", ["#dc2626", "#fafafa", "#16a34a"])
@@ -77,6 +80,25 @@ def closed_notice(info: dict | None, today: date) -> str | None:
     return f"MARKET_CLOSED: no US session on {today} (last {last}, next {following}). No heatmap written."
 
 
+def realized_vol(history: dict | None, today: date) -> tuple[float, date] | None:
+    """Annualized close-to-close volatility over the last RV_SESSIONS completed
+    sessions, and the date of the last one (ADR-0007). Rows dated today are
+    dropped because that close is not final. None when the history is
+    missing, short, or not in the documented shape."""
+    try:
+        closes = sorted(
+            (day, float(row["close"]))
+            for row in history["tradesTable"]["rows"]
+            if (day := datetime.strptime(row["date"], "%m/%d/%Y").date()) < today
+        )[-(RV_SESSIONS + 1) :]
+        returns = [math.log(b / a) for (_, a), (_, b) in pairwise(closes)]
+    except (KeyError, TypeError, ValueError):
+        return None
+    if len(returns) < RV_SESSIONS:
+        return None
+    return statistics.stdev(returns) * math.sqrt(252), closes[-1][0]
+
+
 def self_check() -> None:
     """Offline asserts for the ADR-0007 parsers; every --fixture run (CI included) executes them."""
     info = {"trade_Date": "2026-12-24T00:00:00", "nextTradeDate": "Dec 28, 2026"}
@@ -85,6 +107,15 @@ def self_check() -> None:
     assert not closed_notice(info, date(2026, 12, 30))  # stale calendar: run as usual
     assert not closed_notice(None, date(2026, 12, 25))  # request failed
     assert not closed_notice({"trade_Date": "?"}, date(2026, 12, 25))  # unexpected payload
+    # 22 closes alternating 100, 101: twenty returns of +/-ln(1.01) with zero mean.
+    rows = [{"date": f"11/{day:02d}/2026", "close": str(100 + day % 2)} for day in range(1, 23)]
+    history = {"tradesTable": {"rows": rows}}
+    rv, last = realized_vol(history, date(2026, 11, 23)) or (0.0, None)
+    assert math.isclose(rv, math.log(1.01) * math.sqrt(20 / 19 * 252)) and last == date(2026, 11, 22)
+    # A row dated today is dropped, so the window ends one session earlier.
+    assert (realized_vol(history, date(2026, 11, 22)) or (0.0, None))[1] == date(2026, 11, 21)
+    assert realized_vol(history, date(2026, 11, 21)) is None  # only 19 returns left
+    assert realized_vol(None, date(2026, 11, 23)) is None  # request failed
 
 
 def fetch(fixture: bool) -> dict[str, dict]:
@@ -220,10 +251,11 @@ def vex_line(f: dict) -> str:
     )
 
 
-def vol_line(d: dict) -> str | None:
+def vol_line(d: dict, realized: tuple[float, date] | None) -> str | None:
     """ADR-0006: at-the-money IV for the nearest and farthest surface
     expirations, the one-sigma move to the nearest, and the farthest's skew.
-    Read from the saved surface (k = log-moneyness to the forward)."""
+    Read from the saved surface (k = log-moneyness to the forward). Ends with
+    realized volatility when realized_vol() produced one (ADR-0007)."""
     surface = d["surface"]
     if surface["status"] != "READY":
         return None
@@ -242,6 +274,12 @@ def vol_line(d: dict) -> str | None:
     if put_side is not None and call_side is not None:
         skew = (put_side - call_side) * 100
         parts.append(f"skew ({rows[-1][0]}, IV 5% below minus 5% above): {skew:+.1f} pts")
+    if realized:
+        rv, last = realized
+        parts.append(
+            f"realized vol ({RV_SESSIONS} sessions to {last}): {rv:.1%}, "
+            f"{far} IV minus realized {(far_iv - rv) * 100:+.1f} pts"
+        )
     return "; ".join(parts)
 
 
@@ -258,7 +296,7 @@ def volume_line(d: dict, f: dict) -> str | None:
     )
 
 
-def summary(symbol: str, d: dict, f: dict) -> list[str]:
+def summary(symbol: str, d: dict, f: dict, realized: tuple[float, date] | None) -> list[str]:
     def pairs(items: list) -> str:
         return "; ".join(f"{f['where'](k)}: {money(v)}" for k, v in items) or "none"
 
@@ -268,7 +306,7 @@ def summary(symbol: str, d: dict, f: dict) -> list[str]:
         f"  {regime_line(f)}",
         *([f"  {line}"] if (line := rolloff_line(d, f)) else []),
         f"  {vex_line(f)}",
-        *([f"  {line}"] if (line := vol_line(d)) else []),
+        *([f"  {line}"] if (line := vol_line(d, realized)) else []),
         f"  net GEX within 2% of spot: {money(f['near_gex'])}",
         f"  biggest positive strikes: {pairs(f['top_pos'])}",
         f"  biggest negative strikes: {pairs(f['top_neg'])}",
@@ -430,9 +468,10 @@ def render(symbol: str, d: dict, f: dict, conversion: dict | None, fixture: bool
 def main() -> None:
     fixture = "--fixture" in sys.argv[1:]
     EXPORTS.mkdir(exist_ok=True)
+    today = datetime.now(NY).date()
     if fixture:
         self_check()
-    elif notice := closed_notice(nasdaq_data("market-info"), datetime.now(NY).date()):
+    elif notice := closed_notice(nasdaq_data("market-info"), today):
         (EXPORTS / "heatmap.md").write_text(notice + "\n")
         print(notice)
         return
@@ -451,7 +490,11 @@ def main() -> None:
         f = facts(d, conversions.get(symbol))
         image = EXPORTS / f"heatmap-{symbol.lower()}.png"
         render(symbol, d, f, conversions.get(symbol), fixture, image)
-        lines = summary(symbol, d, f)
+        history = None
+        if not fixture:  # only ETFs are verified (docs/calendar-and-history-source-contract.md)
+            window = {"fromdate": str(today - timedelta(days=45)), "todate": str(today), "limit": "40"}
+            history = nasdaq_data(f"quote/{symbol}/historical", assetclass="etf", **window)
+        lines = summary(symbol, d, f, realized_vol(history, today))
         print("\n".join(lines))
         print(f"  image (for people): {image}")
         text += [

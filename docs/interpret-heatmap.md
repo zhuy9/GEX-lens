@@ -124,7 +124,7 @@ GEX daily, <date> (data: <data line>)
 
 SPY $<spot> (~SPX <level>): <POSITIVE / NEGATIVE> gamma, flip $<flip> (~SPX <level>, <pct>)<, fragile if close>.
 VEX <value>: if IV falls, hedging <buys / sells>; if IV rises, the opposite.
-IV <near>% to <far>%; one-sigma move by <date> ±$<move> (±<pct>%); put/call volume <ratio>.
+IV <near>% to <far>% (20-day realized <rv>%); one-sigma move by <date> ±$<move> (±<pct>%); put/call volume <ratio>.
 Ceiling to watch $<strike> (~SPX <level>); fast-break support $<strike> (~SPX <level>).
 Walls (<today's / nearest> expiration): call $<strike>, put $<strike>.
 Biggest date: <expiration> (<n>d) <value> - <grows as it nears / expires this week>.
@@ -144,6 +144,7 @@ Read from the same IV surface the app draws ([ADR-0006](ADR-0006-daily-summary-a
 - **One-sigma move:** `spot × ATM IV × sqrt(time to the nearest expiration)`. Roughly two times in three the option market expects spot to stay inside this band by that date. It is a size estimate from one IV, not a forecast.
 - **Reading it with the levels:** A wall or flip well inside the one-sigma move is in play; one several moves away is unlikely to matter before that expiration.
 - **Skew:** IV `5%` below the forward minus IV `5%` above, on the farthest expiration. Positive is normal for index ETFs (downside protection costs more); a rising value means more demand for puts.
+- **Realized vol:** How much the ETF actually moved, annualized, over the last `20` completed sessions ([ADR-0007](ADR-0007-calendar-and-history-for-the-daily-run.md)); absent when that request failed. **IV minus realized** well above zero means options price more movement than the recent past delivered; near or below zero means the market has been moving at least as much as options imply. It compares a backward window with a forward one, so it is context, not a signal.
 - **Pre-open caveat:** Before `09:30 ET` these IVs come from the prior close's option prices.
 
 ---

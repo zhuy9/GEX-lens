@@ -29,7 +29,7 @@ python ../scripts/daily_heatmap.py
 ```
 
 - **Outputs generated (git-ignored under `exports/`):**
-  - `exports/heatmap.md` — **Read this.** Contains exact numbers (spot, gamma regime & flip, VEX, ATM IV & one-sigma move, biggest strikes, walls, top expirations, volume) plus the heatmap as a Markdown table.
+  - `exports/heatmap.md` — **Read this.** Contains exact numbers (spot, gamma regime & flip, VEX, ATM IV, one-sigma move & realized vol, biggest strikes, walls, top expirations, volume) plus the heatmap as a Markdown table.
   - `exports/heatmap-spy.png` & `exports/heatmap-qqq.png` — **Send these to the user.** (No need to OCR them.)
     - Dashed lines: `spot` (blue), `call wall` (green), `put wall` (red), `gamma flip` (orange). Levels outside the shown strikes appear as `↑` / `↓` edge labels.
     - Walls are today's expiration's (open interest only, [ADR-0006](docs/ADR-0006-daily-summary-additions.md)) when the chain lists one, otherwise the nearest priced expiration's.
@@ -232,7 +232,7 @@ The scenario file requires both `manual_rate` and a schedule for the snapshot's 
 
 ## Data Sources & Usage Rights
 
-- **Nasdaq** (`"nasdaq"`, `"nasdaq_dividends"`): Unofficial endpoints; no affiliation or license. Review [Nasdaq's terms](https://www.nasdaq.com/legal) before enabling.
+- **Nasdaq** (`"nasdaq"`, `"nasdaq_dividends"`, plus the daily script's market calendar and daily history requests, [ADR-0007](docs/ADR-0007-calendar-and-history-for-the-daily-run.md)): Unofficial endpoints; no affiliation or license. Review [Nasdaq's terms](https://www.nasdaq.com/legal) before enabling.
 - **NY Fed SOFR** (`"nyfed_sofr"`): Public New York Fed rates API.
 - **Yahoo Finance via [yfinance](https://github.com/ranaroussi/yfinance)** (Apache-2.0): Used *only* by the daily GitHub Action for ratios and dividend history; unofficial and not affiliated with Yahoo ([Yahoo terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)). Only derived values are committed.
 - **Repo hygiene:** Fixtures, tests, and screenshots use synthetic data. Never commit real market data, databases, credentials, or `exports/`.
