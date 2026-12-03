@@ -1,6 +1,6 @@
 # ADR-0006: Daily Summary Additions (Same-Day Walls, Volatility, Roll-Off, Volume)
 
-**Status:** Proposed (2026-12-03; owner to confirm)
+**Status:** Accepted (2026-12-03)
 
 ## Problem
 
