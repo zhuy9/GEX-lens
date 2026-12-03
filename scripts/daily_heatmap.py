@@ -206,6 +206,19 @@ def vol_line(d: dict) -> str | None:
     return "; ".join(parts)
 
 
+def volume_line(d: dict, f: dict) -> str | None:
+    """ADR-0006: chain-reported volume; the source gives it no timestamp."""
+    v = d["volume"]
+    if not v:
+        return None
+    ratio = f", put/call {v['put_volume'] / v['call_volume']:.2f}" if v["call_volume"] else ""
+    busiest = "; ".join(f"{f['where'](k)}: {c:,} calls / {p:,} puts" for k, c, p in v["top_strikes"])
+    return (
+        f"volume (prior session if before the open): {v['call_volume']:,} calls, "
+        f"{v['put_volume']:,} puts{ratio}; busiest strikes: {busiest}"
+    )
+
+
 def summary(symbol: str, d: dict, f: dict) -> list[str]:
     def pairs(items: list) -> str:
         return "; ".join(f"{f['where'](k)}: {money(v)}" for k, v in items) or "none"
@@ -225,6 +238,7 @@ def summary(symbol: str, d: dict, f: dict) -> list[str]:
         f"  nearest priced expiration {f['nearest']}: {f['walls']}",
         "  largest expirations by gross GEX: "
         + "; ".join(f"{e} ({n}d): {money(v)[1:]}" for e, n, v in f["big_dates"]),
+        *([f"  {line}"] if (line := volume_line(d, f)) else []),
     ]
 
 

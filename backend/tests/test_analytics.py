@@ -19,6 +19,7 @@ from analytics import (
     build_positioning_profiles,
     build_same_day_profile,
     build_surface,
+    build_volume_summary,
     gamma_flip,
     net_gex_at,
     price_quote,
@@ -220,6 +221,29 @@ def test_same_day_profile_reports_open_interest_walls_until_the_close():
     assert profile.put_gex_peak_strike is None and profile.put_gex_peak is None
     after_close = datetime(2026, 1, 2, 21, 0, tzinfo=UTC)  # 16:00 ET
     assert build_same_day_profile(priced, 100.0, after_close, 0.80, 1.20) is None
+
+
+def test_volume_summary_totals_sides_and_ranks_strikes():
+    # ADR-0006
+    def priced(reason=None, **overrides) -> PricedQuote:
+        return PricedQuote(
+            quote=make_quote(**overrides), mid=None, iv=None, gamma=None, exclusion_reason=reason
+        )
+
+    summary = build_volume_summary(
+        (
+            priced(strike=Decimal("100"), option_type="C", volume=50),
+            priced(strike=Decimal("100"), option_type="P", volume=70),
+            priced(strike=Decimal("105"), option_type="C", volume=200, expiration=date(2026, 2, 6)),
+            priced(strike=Decimal("95"), option_type="P", volume=None),
+            priced("OUT_OF_SCOPE", strike=Decimal("150"), option_type="C", volume=9000),
+        )
+    )
+
+    assert summary is not None
+    assert (summary.call_volume, summary.put_volume) == (250, 70)
+    assert summary.top_strikes == ((105.0, 200, 0), (100.0, 50, 70))
+    assert build_volume_summary(()) is None
 
 
 def test_gex_exposure_formula_matches_reference_values():

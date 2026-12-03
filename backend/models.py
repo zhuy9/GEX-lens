@@ -609,6 +609,17 @@ class GammaProfile(BaseModel):
     gamma_flip_after_rolloff: float | None = None
 
 
+class VolumeSummary(BaseModel):
+    """ADR-0006: chain-reported contract volume over the in-scope contracts.
+    The source gives no volume timestamp."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    call_volume: int
+    put_volume: int
+    top_strikes: tuple[tuple[float, int, int], ...]  # (strike, call volume, put volume), busiest first
+
+
 class DashboardResponseV2(BaseModel):
     """Cash-PV BSM dashboard (ADR-0001 Section 11.1). Every new refresh
     writes this; a v1 row is never upgraded in place."""
@@ -640,3 +651,4 @@ class DashboardResponseV2(BaseModel):
     positioning: tuple[PositioningProfile, ...] = ()
     gamma_profile: GammaProfile | None = None  # absent on snapshots saved before ADR-0005
     same_day_positioning: PositioningProfile | None = None  # ADR-0006: today's expiration, OI only
+    volume: VolumeSummary | None = None  # ADR-0006

@@ -24,6 +24,7 @@ from models import (
     ResolvedDividend,
     SurfaceData,
     SurfaceObservation,
+    VolumeSummary,
     calendar_dte,
     dividend_ex_at,
     dividend_pay_at,
@@ -575,6 +576,24 @@ def build_same_day_profile(
     # otherwise surface here as a meaningless 0.0 "peak".
     return profiles[0].model_copy(
         update=dict.fromkeys(("call_gex_peak_strike", "call_gex_peak", "put_gex_peak_strike", "put_gex_peak"))
+    )
+
+
+def build_volume_summary(priced_quotes: tuple[PricedQuote, ...]) -> VolumeSummary | None:
+    """ADR-0006: call and put volume over the in-scope contracts and the
+    three busiest strikes; None when the chain reports no volume at all."""
+    by_strike: dict[Decimal, list[int]] = {}  # strike -> [call volume, put volume]
+    for pq in priced_quotes:
+        if pq.exclusion_reason != "OUT_OF_SCOPE" and pq.quote.volume is not None:
+            side = 0 if pq.quote.option_type == "C" else 1
+            by_strike.setdefault(pq.quote.strike, [0, 0])[side] += pq.quote.volume
+    if not by_strike:
+        return None
+    busiest = sorted(by_strike.items(), key=lambda kv: (-sum(kv[1]), kv[0]))[:3]
+    return VolumeSummary(
+        call_volume=sum(v[0] for v in by_strike.values()),
+        put_volume=sum(v[1] for v in by_strike.values()),
+        top_strikes=tuple((float(strike), calls, puts) for strike, (calls, puts) in busiest),
     )
 
 

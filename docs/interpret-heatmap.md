@@ -112,7 +112,7 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 
 1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and the gamma flip (`$`, `~SPX`/`~NDX`, `%` from spot). Flag as *fragile* if flip is within `~0.5%` of spot. If the roll-off line shows the opposite sign, add that the regime changes once that expiration is gone.
 2. **VEX:** One line on whether falling/rising IV triggers hedging buys or sells.
-3. **Volatility:** Quote the ATM IV pair and the one-sigma move to the nearest expiration (Section 9); skip if the line is absent.
+3. **Volatility & volume:** Quote the ATM IV pair, the one-sigma move to the nearest expiration (Section 9), and the put/call volume ratio (Section 10); skip whichever line is absent.
 4. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and the call/put walls of today's expiration when `exports/heatmap.md` lists one (otherwise the nearest priced expiration).
 5. **Expirations:** Name the largest expiration by gross GEX; note if it expires this week or grows as it nears.
 6. **Caveat:** One short line noting the positioning assumption and that it is research only.
@@ -124,7 +124,7 @@ GEX daily, <date> (data: <data line>)
 
 SPY $<spot> (~SPX <level>): <POSITIVE / NEGATIVE> gamma, flip $<flip> (~SPX <level>, <pct>)<, fragile if close>.
 VEX <value>: if IV falls, hedging <buys / sells>; if IV rises, the opposite.
-IV <near>% to <far>%; one-sigma move by <date> ±$<move> (±<pct>%).
+IV <near>% to <far>%; one-sigma move by <date> ±$<move> (±<pct>%); put/call volume <ratio>.
 Ceiling to watch $<strike> (~SPX <level>); fast-break support $<strike> (~SPX <level>).
 Walls (<today's / nearest> expiration): call $<strike>, put $<strike>.
 Biggest date: <expiration> (<n>d) <value> - <grows as it nears / expires this week>.
@@ -145,6 +145,17 @@ Read from the same IV surface the app draws ([ADR-0006](ADR-0006-daily-summary-a
 - **Reading it with the levels:** A wall or flip well inside the one-sigma move is in play; one several moves away is unlikely to matter before that expiration.
 - **Skew:** IV `5%` below the forward minus IV `5%` above, on the farthest expiration. Positive is normal for index ETFs (downside protection costs more); a rising value means more demand for puts.
 - **Pre-open caveat:** Before `09:30 ET` these IVs come from the prior close's option prices.
+
+---
+
+## 10. Volume Line
+
+Contract volume as the chain reports it, summed over the same `1–30` DTE, `0.80x–1.20x` strike scope as the heatmap ([ADR-0006](ADR-0006-daily-summary-additions.md)).
+
+- **What it is:** Contracts traded, not positions held. Open interest (and so GEX) only changes overnight; volume shows where trading happened.
+- **Timing:** The source gives no volume timestamp. On a run before the `09:30 ET` open it is normally the **prior session's** volume; say so when quoting it.
+- **Put/call ratio:** Put volume divided by call volume. It says which side traded more, not who bought or sold, so it is not a direction signal.
+- **Busiest strikes:** Heavy volume at a strike that is not yet a big GEX strike can show up in the next day's open interest, or vanish if the trades were closed the same day.
 
 ---
 

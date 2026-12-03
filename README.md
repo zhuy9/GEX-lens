@@ -29,7 +29,7 @@ python ../scripts/daily_heatmap.py
 ```
 
 - **Outputs generated (git-ignored under `exports/`):**
-  - `exports/heatmap.md` — **Read this.** Contains exact numbers (spot, gamma regime & flip, VEX, ATM IV & one-sigma move, biggest strikes, walls, top expirations) plus the heatmap as a Markdown table.
+  - `exports/heatmap.md` — **Read this.** Contains exact numbers (spot, gamma regime & flip, VEX, ATM IV & one-sigma move, biggest strikes, walls, top expirations, volume) plus the heatmap as a Markdown table.
   - `exports/heatmap-spy.png` & `exports/heatmap-qqq.png` — **Send these to the user.** (No need to OCR them.)
     - Dashed lines: `spot` (blue), `call wall` (green), `put wall` (red), `gamma flip` (orange). Levels outside the shown strikes appear as `↑` / `↓` edge labels.
     - Walls are today's expiration's (open interest only, [ADR-0006](docs/ADR-0006-daily-summary-additions.md)) when the chain lists one, otherwise the nearest priced expiration's.
