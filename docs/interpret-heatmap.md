@@ -111,17 +111,19 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 
 1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and the gamma flip (`$`, `~SPX`/`~NDX`, `%` from spot). Flag as *fragile* if flip is within `~0.5%` of spot.
 2. **VEX:** One line on whether falling/rising IV triggers hedging buys or sells.
-3. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and the call/put walls of today's expiration when `exports/heatmap.md` lists one (otherwise the nearest priced expiration).
-4. **Expirations:** Name the largest expiration by gross GEX; note if it expires this week or grows as it nears.
-5. **Caveat:** One short line noting the positioning assumption and that it is research only.
+3. **Volatility:** Quote the ATM IV pair and the one-sigma move to the nearest expiration (Section 9); skip if the line is absent.
+4. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and the call/put walls of today's expiration when `exports/heatmap.md` lists one (otherwise the nearest priced expiration).
+5. **Expirations:** Name the largest expiration by gross GEX; note if it expires this week or grows as it nears.
+6. **Caveat:** One short line noting the positioning assumption and that it is research only.
 
-**Template (target `< 150` words):**
+**Template (target `< 170` words):**
 
 ```text
 GEX daily, <date> (data: <data line>)
 
 SPY $<spot> (~SPX <level>): <POSITIVE / NEGATIVE> gamma, flip $<flip> (~SPX <level>, <pct>)<, fragile if close>.
 VEX <value>: if IV falls, hedging <buys / sells>; if IV rises, the opposite.
+IV <near>% to <far>%; one-sigma move by <date> ±$<move> (±<pct>%).
 Ceiling to watch $<strike> (~SPX <level>); fast-break support $<strike> (~SPX <level>).
 Walls (<today's / nearest> expiration): call $<strike>, put $<strike>.
 Biggest date: <expiration> (<n>d) <value> - <grows as it nears / expires this week>.
@@ -130,6 +132,18 @@ QQQ $<spot> (~NDX <level>): <same lines>
 
 Assumes the usual market-maker positioning. Research only. Not financial advice.
 ```
+
+---
+
+## 9. Volatility Line
+
+Read from the same IV surface the app draws ([ADR-0006](ADR-0006-daily-summary-additions.md)); absent when the surface has too little data.
+
+- **ATM IV:** At-the-money implied volatility (annualized) for the nearest and the farthest expiration on the surface. A positive **slope** (far above near) is the usual calm shape; a negative slope means the market prices more movement right now than later.
+- **One-sigma move:** `spot × ATM IV × sqrt(time to the nearest expiration)`. Roughly two times in three the option market expects spot to stay inside this band by that date. It is a size estimate from one IV, not a forecast.
+- **Reading it with the levels:** A wall or flip well inside the one-sigma move is in play; one several moves away is unlikely to matter before that expiration.
+- **Skew:** IV `5%` below the forward minus IV `5%` above, on the farthest expiration. Positive is normal for index ETFs (downside protection costs more); a rising value means more demand for puts.
+- **Pre-open caveat:** Before `09:30 ET` these IVs come from the prior close's option prices.
 
 ---
 

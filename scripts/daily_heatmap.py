@@ -13,6 +13,7 @@ it never touches backend/settings.json or your saved snapshots.
 """
 
 import json
+import math
 import os
 import sys
 import tempfile
@@ -171,6 +172,31 @@ def vex_line(f: dict) -> str:
     )
 
 
+def vol_line(d: dict) -> str | None:
+    """ADR-0006: at-the-money IV for the nearest and farthest surface
+    expirations, the one-sigma move to the nearest, and the farthest's skew.
+    Read from the saved surface (k = log-moneyness to the forward)."""
+    surface = d["surface"]
+    if surface["status"] != "READY":
+        return None
+    at = surface["k"].index
+    rows = list(zip(surface["expirations"], surface["dte"], surface["iv"], strict=True))
+    atm = [(e, days, row[at(0.0)]) for e, days, row in rows if row[at(0.0)] is not None]
+    if not atm:
+        return None
+    (near, days, iv), (far, _, far_iv) = atm[0], atm[-1]
+    move = d["spot"] * iv * math.sqrt(days / 365)
+    parts = [f"ATM IV {iv:.1%} ({near})"]
+    if far != near:
+        parts[0] += f" to {far_iv:.1%} ({far}), slope {(far_iv - iv) * 100:+.1f} pts"
+    parts.append(f"one-sigma move by {near}: ±${move:.2f} (±{move / d['spot']:.1%})")
+    put_side, call_side = (rows[-1][2][at(k)] for k in (-0.05, 0.05))
+    if put_side is not None and call_side is not None:
+        skew = (put_side - call_side) * 100
+        parts.append(f"skew ({rows[-1][0]}, IV 5% below minus 5% above): {skew:+.1f} pts")
+    return "; ".join(parts)
+
+
 def summary(symbol: str, d: dict, f: dict) -> list[str]:
     def pairs(items: list) -> str:
         return "; ".join(f"{f['where'](k)}: {money(v)}" for k, v in items) or "none"
@@ -180,6 +206,7 @@ def summary(symbol: str, d: dict, f: dict) -> list[str]:
         f"  data: {as_of(d)}",
         f"  {regime_line(f)}",
         f"  {vex_line(f)}",
+        *([f"  {line}"] if (line := vol_line(d)) else []),
         f"  net GEX within 2% of spot: {money(f['near_gex'])}",
         f"  biggest positive strikes: {pairs(f['top_pos'])}",
         f"  biggest negative strikes: {pairs(f['top_neg'])}",
