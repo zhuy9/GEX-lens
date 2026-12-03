@@ -94,6 +94,9 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 
 ## 7. Common Mistakes to Avoid
 
+- Reading levels before the regime. Positive or negative gamma, and how fragile it is, says more about how the day is likely to trade than any single strike; start there.
+- Expecting the largest green strike to pull price toward it. A big positive strike damps moves near it; that is not the same as attracting price from a distance.
+- Reading a single stock (`AAPL`) with the same confidence as `SPY` or `QQQ`. Single-stock moves are driven mostly by company news and the index, and the positioning assumption (Section 2) breaks more often.
 - Treating GEX as trading volume or directional order flow.
 - Treating call/put walls or gamma flip as exact, guaranteed turning points.
 - Ignoring expiration dates (tomorrow's big level vanishes after tomorrow's close).
