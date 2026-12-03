@@ -7,7 +7,7 @@ A plain-English reference for both **people** and **AI agents (Muse)** writing t
 - **Rows:** Strike prices (with approximate `SPX`/`NDX` equivalents on `SPY`/`QQQ`).
 - **Columns:** Expiration dates from left (nearest) to right (`1–30` DTE).
 - **Colors:** Green = positive/call gamma (damping); red = negative/put gamma (amplifying); darker = larger dollar exposure.
-- **Markers:** Dashed lines for `spot` (blue), `gamma flip` (orange), nearest-expiry `call wall` (green), and `put wall` (red). Out-of-window levels appear as `↑` / `↓` edge labels with `%` distance from spot.
+- **Markers:** Dashed lines for `spot` (blue), `gamma flip` (orange), and the `call wall` (green) and `put wall` (red) of today's expiration, or of the nearest priced expiration when none expires today. Out-of-window levels appear as `↑` / `↓` edge labels with `%` distance from spot.
 - **Core rule:** GEX describes **expected move size/character (calm vs. fast)**, **never price direction**.
 
 ---
@@ -43,7 +43,7 @@ Open interest alone does not prove who is long or short. This assumption works r
 | Large **red** strike | Dealers are short gamma: they buy rallies and sell dips, amplifying moves. Below spot, support that can accelerate quickly if broken. |
 | Spot surrounded by **green** (net GEX > 0) | Mean-reverting, range-bound tape is more likely. |
 | Spot surrounded by **red** (net GEX < 0) | Larger, trend-like moves in either direction are more likely. |
-| **Call wall / Put wall** | Highest call / put **open interest** strike in the nearest expiration (raw OI, not GEX). Commonly watched as magnet/resistance or support. |
+| **Call wall / Put wall** | Highest call / put **open interest** strike in one expiration (raw OI, not GEX). The daily summary lists today's expiration first when the chain has one ([ADR-0006](ADR-0006-daily-summary-additions.md)), then the nearest priced expiration. Commonly watched as magnet/resistance or support. |
 | **Max pain** | Strike where total option payout at expiry is minimized. An accounting point, not a market force. |
 
 ---
@@ -55,7 +55,7 @@ At-the-money gamma scales roughly as `1 / sqrt(days left)`:
 - **Near expirations dominate today:** The same open interest carries **~5× more gamma at 1 DTE than at 25 DTE**, concentrated tightly around spot.
 - **Far-date clusters are latent:** A large cell weeks out signals heavy open interest whose hedging impact is small today but **grows as expiration approaches** (if spot stays near it).
 - **Monthly/quarterly expirations (3rd Friday):** Often hold the largest columns. Price may "pin" near big strikes before expiry, then move more freely once that gamma rolls off.
-- **Expiring levels:** A big strike expiring tomorrow disappears at tomorrow's close.
+- **Expiring levels:** A big strike expiring tomorrow disappears at tomorrow's close. Today's-expiration walls are gone after today's close and are never part of the GEX cells, gamma flip, or VEX (`1–30` DTE).
 
 ---
 
@@ -111,7 +111,7 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 
 1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and the gamma flip (`$`, `~SPX`/`~NDX`, `%` from spot). Flag as *fragile* if flip is within `~0.5%` of spot.
 2. **VEX:** One line on whether falling/rising IV triggers hedging buys or sells.
-3. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and nearest-expiry call/put walls.
+3. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and the call/put walls of today's expiration when `exports/heatmap.md` lists one (otherwise the nearest priced expiration).
 4. **Expirations:** Name the largest expiration by gross GEX; note if it expires this week or grows as it nears.
 5. **Caveat:** One short line noting the positioning assumption and that it is research only.
 
@@ -123,7 +123,7 @@ GEX daily, <date> (data: <data line>)
 SPY $<spot> (~SPX <level>): <POSITIVE / NEGATIVE> gamma, flip $<flip> (~SPX <level>, <pct>)<, fragile if close>.
 VEX <value>: if IV falls, hedging <buys / sells>; if IV rises, the opposite.
 Ceiling to watch $<strike> (~SPX <level>); fast-break support $<strike> (~SPX <level>).
-Walls (nearest expiration): call $<strike>, put $<strike>.
+Walls (<today's / nearest> expiration): call $<strike>, put $<strike>.
 Biggest date: <expiration> (<n>d) <value> - <grows as it nears / expires this week>.
 
 QQQ $<spot> (~NDX <level>): <same lines>

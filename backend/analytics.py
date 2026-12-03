@@ -551,6 +551,33 @@ def build_positioning_profiles(
     return tuple(profiles)
 
 
+def build_same_day_profile(
+    priced_quotes: tuple[PricedQuote, ...],
+    spot: float,
+    valuation_at: datetime,
+    min_strike_pct: float,
+    max_strike_pct: float,
+) -> PositioningProfile | None:
+    """ADR-0006: open-interest walls and max pain for the expiration dated
+    today, while it has not yet expired. Those contracts are outside the
+    priced scope (0 DTE), so the profile carries no GEX peaks."""
+    today = tuple(
+        pq.model_copy(update={"exclusion_reason": None})  # in scope for open-interest levels only
+        for pq in priced_quotes
+        if calendar_dte(pq.quote.expiration, valuation_at) == 0
+        and year_fraction(pq.quote.expiration, valuation_at) > 0
+        and min_strike_pct * spot <= float(pq.quote.strike) <= max_strike_pct * spot
+    )
+    profiles = build_positioning_profiles(today, spot, valuation_at)
+    if not profiles:
+        return None
+    # A reported OI of 0 counts as zero exposure even unpriced, which would
+    # otherwise surface here as a meaningless 0.0 "peak".
+    return profiles[0].model_copy(
+        update=dict.fromkeys(("call_gex_peak_strike", "call_gex_peak", "put_gex_peak_strike", "put_gex_peak"))
+    )
+
+
 def _piecewise_linear(xs: list[float], ws: list[float], x: float) -> float | None:
     if x < xs[0] or x > xs[-1]:
         return None

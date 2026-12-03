@@ -129,8 +129,12 @@ def facts(d: dict, conversion: dict | None) -> dict:
         index = f"~{conversion['index']} {float(strike) * conversion['ratio']:,.0f}, " if conversion else ""
         return f"{strike_label(strike)} ({index}{pct:+.1f}%)"
 
+    def walls(profile: dict) -> str:
+        return ", ".join(f"{n} {where(profile[k])}" if profile.get(k) else f"{n} n/a" for n, k in LEVELS)
+
     ranked = sorted(by_strike.items(), key=lambda kv: kv[1])
     p0 = d["positioning"][0] if d["positioning"] else {}
+    today = d.get("same_day_positioning")  # ADR-0006; absent after the close or with no expiration today
     dte = {p["expiration"]: p["dte"] for p in d["positioning"]}
     gp = d["gamma_profile"]
     return {
@@ -144,7 +148,8 @@ def facts(d: dict, conversion: dict | None) -> dict:
         "top_vex": gp["top_vanna_strikes"],
         "top_pos": [(k, v) for k, v in ranked[::-1][:3] if v > 0],
         "top_neg": [(k, v) for k, v in ranked[:3] if v < 0],
-        "walls": ", ".join(f"{n} {where(p0[k])}" if p0.get(k) else f"{n} n/a" for n, k in LEVELS),
+        "walls": walls(p0),
+        "today": f"{today['expiration']} (open interest only): {walls(today)}" if today else None,
         "nearest": p0.get("expiration", "n/a"),
         "big_dates": [
             (e, dte.get(e, "?"), v) for e, v in sorted(by_expiration.items(), key=lambda kv: -kv[1])[:3]
@@ -179,7 +184,8 @@ def summary(symbol: str, d: dict, f: dict) -> list[str]:
         f"  biggest positive strikes: {pairs(f['top_pos'])}",
         f"  biggest negative strikes: {pairs(f['top_neg'])}",
         f"  biggest VEX strikes: {pairs(f['top_vex'])}",
-        f"  nearest expiration {f['nearest']}: {f['walls']}",
+        *([f"  today's expiration {f['today']}"] if f["today"] else []),
+        f"  nearest priced expiration {f['nearest']}: {f['walls']}",
         "  largest expirations by gross GEX: "
         + "; ".join(f"{e} ({n}d): {money(v)[1:]}" for e, n, v in f["big_dates"]),
     ]
@@ -187,8 +193,9 @@ def summary(symbol: str, d: dict, f: dict) -> list[str]:
 
 def levels(d: dict, f: dict) -> list[tuple[float, str, str]]:
     """Marked price levels, highest first: (price, color, label). Walls are
-    the nearest expiration's, same as the summary."""
-    p0 = d["positioning"][0] if d["positioning"] else {}
+    today's expiration's when it is listed (ADR-0006), else the nearest
+    priced expiration's."""
+    p0 = d.get("same_day_positioning") or (d["positioning"][0] if d["positioning"] else {})
     marks = [(d["spot"], "#4338ca", f"spot ${d['spot']:.2f}")]
     if f["flip"]:
         marks.append((f["flip"], "#d97706", f"gamma flip {strike_label(f['flip'])}"))

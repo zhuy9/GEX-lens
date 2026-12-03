@@ -634,3 +634,4 @@ class DashboardResponseV2(BaseModel):
     calculation_input_hash: str
     positioning: tuple[PositioningProfile, ...] = ()
     gamma_profile: GammaProfile | None = None  # absent on snapshots saved before ADR-0005
+    same_day_positioning: PositioningProfile | None = None  # ADR-0006: today's expiration, OI only

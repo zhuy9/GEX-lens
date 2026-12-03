@@ -34,6 +34,7 @@ from analytics import (
     build_expiry_pricing_context,
     build_gamma_profile,
     build_positioning_profiles,
+    build_same_day_profile,
     parity_dividend_warnings,
 )
 from instruments import INSTRUMENTS
@@ -421,6 +422,9 @@ def _collect_and_save(
         surface=surface,
         positioning=positioning,
         gamma_profile=build_gamma_profile(priced, contexts, snapshot.underlying_price),
+        same_day_positioning=build_same_day_profile(
+            priced, snapshot.underlying_price, valuation_at, MIN_STRIKE_PCT, MAX_STRIKE_PCT
+        ),
         calculation_input_hash=_calculation_input_hash(
             contracts=snapshot.contracts,
             actual_spot=snapshot.underlying_price,

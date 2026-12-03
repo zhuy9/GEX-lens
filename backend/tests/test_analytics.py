@@ -16,6 +16,7 @@ from analytics import (
     bsm_vanna,
     build_gex,
     build_positioning_profiles,
+    build_same_day_profile,
     build_surface,
     gamma_flip,
     net_gex_at,
@@ -192,6 +193,32 @@ def test_positioning_profile_reports_walls_gex_peaks_and_max_pain():
     assert profile.put_gex_peak_strike == Decimal("95")
     assert profile.max_pain_strike == Decimal("95")
     assert profile.max_pain_payout == pytest.approx(40_000.0)
+
+
+def test_same_day_profile_reports_open_interest_walls_until_the_close():
+    # ADR-0006
+    def expiring_today(**overrides) -> PricedQuote:
+        quote = make_quote(expiration=date(2026, 1, 2), **overrides)
+        return PricedQuote(quote=quote, mid=None, iv=None, gamma=None, exclusion_reason="OUT_OF_SCOPE")
+
+    priced = (
+        expiring_today(strike=Decimal("95"), option_type="P", open_interest=300),
+        expiring_today(strike=Decimal("100"), option_type="P", open_interest=0),
+        expiring_today(strike=Decimal("105"), option_type="C", open_interest=200),
+        expiring_today(strike=Decimal("150"), option_type="C", open_interest=9000),  # outside the strike band
+        PricedQuote(quote=make_quote(open_interest=5000), mid=1.0, iv=0.2, gamma=0.01, exclusion_reason=None),
+    )
+    morning = datetime(2026, 1, 2, 14, 0, tzinfo=UTC)  # 09:00 ET
+
+    profile = build_same_day_profile(priced, 100.0, morning, 0.80, 1.20)
+
+    assert profile is not None
+    assert (profile.expiration, profile.dte) == (date(2026, 1, 2), 0)
+    assert (profile.call_wall_strike, profile.put_wall_strike) == (Decimal("105"), Decimal("95"))
+    # Unpriced, so no GEX peak, even though one contract reports an OI of 0.
+    assert profile.put_gex_peak_strike is None and profile.put_gex_peak is None
+    after_close = datetime(2026, 1, 2, 21, 0, tzinfo=UTC)  # 16:00 ET
+    assert build_same_day_profile(priced, 100.0, after_close, 0.80, 1.20) is None
 
 
 def test_gex_exposure_formula_matches_reference_values():
