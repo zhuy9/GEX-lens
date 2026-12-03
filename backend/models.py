@@ -602,6 +602,11 @@ class GammaProfile(BaseModel):
     gamma_flip: float | None  # nearest spot where net GEX changes sign (within +/-10%), or None
     vanna_exposure: float  # USD of hedge change per +1 IV point
     top_vanna_strikes: tuple[tuple[float, float], ...]  # (strike, VEX), largest |VEX| first
+    # ADR-0006: the first two numbers again without the nearest priced
+    # expiration. rolloff_expiration is None when nothing would remain.
+    rolloff_expiration: date | None = None
+    net_gex_after_rolloff: float | None = None
+    gamma_flip_after_rolloff: float | None = None
 
 
 class DashboardResponseV2(BaseModel):

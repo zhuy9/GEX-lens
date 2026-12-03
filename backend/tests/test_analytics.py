@@ -10,6 +10,7 @@ from analytics import (
     MAX_BRIDGE_GAP,
     ExposureLeg,
     _piecewise_linear,
+    after_rolloff,
     analyze_snapshot,
     bsm_gamma,
     bsm_price,
@@ -558,6 +559,14 @@ def test_gamma_flip_sits_between_put_and_call_concentrations():
     assert flip is not None and 95.0 < flip < 105.0
     assert abs(net_gex_at(legs, flip)) < 0.01 * abs(net_gex_at(legs, 95.0))
     assert net_gex_at(legs, flip - 1) < 0 < net_gex_at(legs, flip + 1)
+
+
+def test_after_rolloff_drops_only_the_nearest_expiration():
+    # ADR-0006: put-heavy this week, call-heavy later -> the regime turns positive at roll-off.
+    legs = [_leg("P", 100.0, 5000, t=0.01), _leg("C", 100.0, 1000, t=0.05), _leg("C", 100.0, 1000, t=0.08)]
+    assert after_rolloff(legs) == legs[1:]
+    assert net_gex_at(legs, 100.0) < 0 < net_gex_at(after_rolloff(legs), 100.0)
+    assert after_rolloff(legs[:1]) == [] == after_rolloff([])
 
 
 def test_gamma_flip_is_none_when_gex_never_changes_sign():

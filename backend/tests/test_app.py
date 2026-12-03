@@ -878,4 +878,6 @@ def test_refresh_saves_gamma_profile(tmp_path):
     profile = client.post("/api/dashboard/SPY/refresh").json()["gamma_profile"]
     assert math.isfinite(profile["net_gex_at_spot"]) and math.isfinite(profile["vanna_exposure"])
     assert profile["gamma_flip"] is None or 0 < profile["gamma_flip"]
+    # ADR-0006: the fixture has several expirations, so the nearest can roll off.
+    assert profile["rolloff_expiration"] is not None and math.isfinite(profile["net_gex_after_rolloff"])
     assert client.get("/api/dashboard/SPY").json()["gamma_profile"] == profile

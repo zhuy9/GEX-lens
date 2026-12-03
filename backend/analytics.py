@@ -777,6 +777,12 @@ def gamma_flip(legs: list[ExposureLeg], spot: float) -> float | None:
     return min((abs(x - spot), x) for x in crossings)[1] if crossings else None
 
 
+def after_rolloff(legs: list[ExposureLeg]) -> list[ExposureLeg]:
+    """ADR-0006: the legs left once the nearest expiration (smallest t) expires."""
+    nearest = min((leg.t for leg in legs), default=0.0)
+    return [leg for leg in legs if leg.t > nearest]
+
+
 def vanna_exposure_by_strike(legs: list[ExposureLeg], spot: float) -> dict[float, float]:
     """Signed vanna exposure (VEX): dollars of hedge (delta notional) change
     per +1 volatility point, calls positive and puts negative, by strike."""
@@ -795,9 +801,11 @@ def build_gamma_profile(
 ) -> GammaProfile:
     """ADR-0005 summary over every priced contract with IV and open interest."""
     legs = []
+    expirations = set()
     for pq in priced_quotes:
         if pq.exclusion_reason is None and pq.iv is not None and pq.quote.open_interest is not None:
             c = contexts[pq.quote.expiration]
+            expirations.add(pq.quote.expiration)
             legs.append(
                 ExposureLeg(
                     pq.quote.option_type,
@@ -811,7 +819,11 @@ def build_gamma_profile(
                 )
             )
     vex = vanna_exposure_by_strike(legs, spot)
+    rest = after_rolloff(legs)
     return GammaProfile(
+        rolloff_expiration=min(expirations) if rest else None,
+        net_gex_after_rolloff=net_gex_at(rest, spot) if rest else None,
+        gamma_flip_after_rolloff=gamma_flip(rest, spot) if rest else None,
         net_gex_at_spot=net_gex_at(legs, spot),
         gamma_flip=gamma_flip(legs, spot),
         vanna_exposure=sum(vex.values()),

@@ -164,6 +164,15 @@ def regime_line(f: dict) -> str:
     return f"{env} gamma (net GEX at spot {money(f['net_gex'])} per 1% move); {flip}"
 
 
+def rolloff_line(d: dict, f: dict) -> str | None:
+    """ADR-0006: the regime line again without the nearest priced expiration."""
+    gp = d["gamma_profile"]
+    if not gp["rolloff_expiration"]:
+        return None
+    after = {**f, "net_gex": gp["net_gex_after_rolloff"], "flip": gp["gamma_flip_after_rolloff"]}
+    return f"after {gp['rolloff_expiration']} expires, all else equal: {regime_line(after)}"
+
+
 def vex_line(f: dict) -> str:
     side = "buys" if f["vex"] > 0 else "sells"
     return (
@@ -205,6 +214,7 @@ def summary(symbol: str, d: dict, f: dict) -> list[str]:
         f"{symbol}: spot ${f['spot']:.2f}" + (f" ({f['index']})" if f["index"] else ""),
         f"  data: {as_of(d)}",
         f"  {regime_line(f)}",
+        *([f"  {line}"] if (line := rolloff_line(d, f)) else []),
         f"  {vex_line(f)}",
         *([f"  {line}"] if (line := vol_line(d)) else []),
         f"  net GEX within 2% of spot: {money(f['near_gex'])}",

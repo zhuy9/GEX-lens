@@ -69,6 +69,7 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
   - **Gamma flip:** Nearest spot level where net GEX crosses zero (orange dashed line / edge label).
   - **Flip within `~0.5%` of spot:** Regime is fragile — a small move can flip hedging behavior.
   - **No flip within `±10%`:** Regime is unlikely to change during normal sessions.
+  - **Roll-off line** (*"after <date> expires, all else equal"*, [ADR-0006](ADR-0006-daily-summary-additions.md)): The same two numbers recomputed without the nearest priced expiration. If the sign or the flip moves a lot, much of today's regime sits in contracts about to expire. It assumes spot, IV, and open interest stay as they are, so read it as *what is left*, not as a forecast.
 - **Vanna Exposure (VEX):**
   - Measures delta-hedging dollars triggered per `+1` IV point change (call-positive, put-negative).
   - **VEX > 0:** Falling IV (post-event crush, calm drift up) **buys** stock; rising IV (sell-off) **sells** stock.
@@ -109,7 +110,7 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 
 **Checklist for each symbol (`SPY`, then `QQQ`):**
 
-1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and the gamma flip (`$`, `~SPX`/`~NDX`, `%` from spot). Flag as *fragile* if flip is within `~0.5%` of spot.
+1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and the gamma flip (`$`, `~SPX`/`~NDX`, `%` from spot). Flag as *fragile* if flip is within `~0.5%` of spot. If the roll-off line shows the opposite sign, add that the regime changes once that expiration is gone.
 2. **VEX:** One line on whether falling/rising IV triggers hedging buys or sells.
 3. **Volatility:** Quote the ATM IV pair and the one-sigma move to the nearest expiration (Section 9); skip if the line is absent.
 4. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and the call/put walls of today's expiration when `exports/heatmap.md` lists one (otherwise the nearest priced expiration).
