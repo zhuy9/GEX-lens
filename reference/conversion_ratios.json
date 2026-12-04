@@ -4,7 +4,7 @@
 	"ratios": {
 		"SPY": {
 			"index": "SPX",
-			"ratio": 10.02166
+			"ratio": 10.0218
 		},
 		"QQQ": {
 			"index": "NDX",
