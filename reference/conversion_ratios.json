@@ -1,14 +1,14 @@
 {
-	"asof": "2026-12-10T20:59:00Z",
+	"asof": "2026-12-11T20:59:00Z",
 	"source": "yahoo_1m_close",
 	"ratios": {
 		"SPY": {
 			"index": "SPX",
-			"ratio": 10.01648
+			"ratio": 10.0164
 		},
 		"QQQ": {
 			"index": "NDX",
-			"ratio": 41.07918
+			"ratio": 41.0699
 		}
 	}
 }
