@@ -28,19 +28,22 @@ pip install -r ../scripts/requirements.txt
 python ../scripts/daily_heatmap.py
 ```
 
-- **Outputs generated (git-ignored under `exports/`):**
-  - `exports/heatmap.md` — **Read this.** Contains exact numbers (spot, gamma regime & flip, VEX, ATM IV, one-sigma move & realized vol, biggest strikes, walls, top expirations, volume) plus the heatmap as a Markdown table.
-  - `exports/heatmap-spy.png` & `exports/heatmap-qqq.png` — **Send these to the user.** (No need to OCR them.)
-    - Dashed lines: `spot` (blue), `call wall` (green), `put wall` (red), `gamma flip` (orange). Levels outside the shown strikes appear as `↑` / `↓` edge labels.
-    - Walls are today's expiration's (open interest only, [ADR-0006](docs/ADR-0006-daily-summary-additions.md)) when the chain lists one, otherwise the nearest priced expiration's.
-- **Summary format:** Follow the Section 8 checklist and template in [docs/interpret-heatmap.md](docs/interpret-heatmap.md) using values from `exports/heatmap.md`.
-- **Failure & safety rules:**
-  - `UPSTREAM_ACCESS_DENIED` or `UPSTREAM_RATE_LIMITED`: Nasdaq blocked the request — tell the user and **do not retry**.
-  - `DIVIDEND_REVIEW_REQUIRED`: The [daily data job](#daily-data-job) stopped — tell the user.
-  - `MARKET_CLOSED` (the only line in `exports/heatmap.md`): No US session today ([ADR-0007](docs/ADR-0007-calendar-and-history-for-the-daily-run.md)) — tell the user and send no images.
-  - Never commit generated files or local config (`daily_heatmap.py` uses temporary settings and DuckDB).
-  - For a zero-network dry run with synthetic data, pass `--fixture` (outputs are labeled `SYNTHETIC FIXTURE DATA`).
-  - Before the 09:30 ET open, prices reflect the prior close and open interest reflects the overnight update. See [ADR-0004](docs/ADR-0004-daily-heatmap-for-agents.md).
+**Use the first matching row for this run.** Never reuse previous exports. A failed or closed run can leave old PNGs in place.
+
+| Current result | Action |
+|---|---|
+| `UPSTREAM_ACCESS_DENIED` or `UPSTREAM_RATE_LIMITED` | Report the block. No retry or attachments. |
+| `DIVIDEND_REVIEW_REQUIRED` | Report the review details from the error. No attachments. |
+| Other failure | Report the error. Ignore exports. |
+| Success with a one-line `MARKET_CLOSED` notice in `exports/heatmap.md` | Report [market closure](docs/ADR-0007-calendar-and-history-for-the-daily-run.md). No images. |
+| Missing Markdown or either current PNG | Report incomplete output. No attachments. |
+| Success with `SYNTHETIC FIXTURE DATA` | Label the report and any attachments as test data. |
+| Live success | Summarize `exports/heatmap.md` and attach this run’s `exports/heatmap-spy.png` and `exports/heatmap-qqq.png`. |
+
+- **Summary:** Follow [Section 8](docs/interpret-heatmap.md#8-daily-summary-recipe-for-muse). Use exact values from the Markdown, never OCR.
+- **Chart:** Dashed lines mark spot (blue), call wall (green), put wall (red) and gamma flip (orange). Off-chart levels use ↑ / ↓. Walls use [today’s open interest](docs/ADR-0006-daily-summary-additions.md) when listed, otherwise the nearest priced expiration.
+- **Timing:** Before the 09:30 ET open, prices reflect the prior close and open interest reflects the overnight update. See [ADR-0004](docs/ADR-0004-daily-heatmap-for-agents.md).
+- **Dry run:** Pass `--fixture` for synthetic data without network access. Never commit exports or local config. The script uses temporary settings and DuckDB.
 
 ![Daily SPY heatmap example (synthetic data)](docs/screenshots/daily-heatmap-spy.png)
 
@@ -117,9 +120,15 @@ Strict JSON (no comments or extra keys); validated at startup. Enabled symbols c
 
 - **Automated baseline:** `SPY`, `QQQ`, and `AAPL` schedules are committed daily in [reference/dividend_schedules.json](reference/dividend_schedules.json) (`git pull` to update).
 - **Local overrides:** Place manual overrides (or `manual_rate`) in `backend/reference_inputs.json` (git-ignored).
-- **Precedence rules:**
-  - Every non-fixture source requires a schedule reviewed within `0–7` days (`REVIEW_MAX_AGE_DAYS`).
-  - Among fresh reviews (`<= 7d`), any schedule with `"declared"` events beats an `"estimated"`-only schedule; ties break by newest `reviewed_at`.
+- **Live non-fixture refresh:** Select per symbol from local and automated reviews. Offline reconciliation skips this freshness check.
+
+  ```text
+  age(r) = NY_date(attempt_started_at) − NY_date(r.reviewed_at)  # days
+  fresh = reviews where 0 ≤ age(r) ≤ 7  (REVIEW_MAX_AGE_DAYS)
+  if fresh is empty: fail DIVIDEND_REVIEW_REQUIRED
+  choose max(fresh, key=(has_any_declared_event, reviewed_at))
+  ```
+
   - Coverage must span `today .. latest in-scope expiration` (`<= 30` DTE).
   - An empty `expected_events: []` asserts no dividends in that window.
   - `amount_status`: `"declared"` or `"estimated"` (with `amount`), or `"pending_source"` (`amount: null`, `"nasdaq_dividends"` only).

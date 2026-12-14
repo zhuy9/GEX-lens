@@ -108,12 +108,14 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 ## 8. Daily Summary Recipe (for Muse)
 
 - **Source of truth:** Read `exports/heatmap.md` (written by `scripts/daily_heatmap.py`). Always quote its exact numbers — never read numbers off the PNGs.
-- **Attachments:** Send `exports/heatmap-spy.png` and `exports/heatmap-qqq.png` alongside the summary.
+- **Before summarizing or attaching images**, apply the [current-run checks](../README.md#for-ai-agents-muse-daily-spy--qqq-heatmap). Never reuse old exports.
 - **Synthetic check:** If `exports/heatmap.md` says `SYNTHETIC FIXTURE DATA`, state clearly that it is test data and do not present it as live market data.
+
+Omit unavailable metrics, strikes and index equivalents. Never infer missing numbers.
 
 **Checklist for each symbol (`SPY`, then `QQQ`):**
 
-1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and the gamma flip (`$`, `~SPX`/`~NDX`, `%` from spot). Flag as *fragile* if flip is within `~0.5%` of spot. If the roll-off line shows the opposite sign, add that the regime changes once that expiration is gone.
+1. **Regime:** State `POSITIVE` or `NEGATIVE` gamma and quote the reported flip (`$`, `~SPX`/`~NDX`, `%` from spot). If the report says “no gamma flip within ±10% of spot”, repeat that instead of giving a level. Flag as *fragile* only if a reported flip is within `~0.5%` of spot. If the roll-off line shows the opposite sign, add that the regime changes once that expiration is gone.
 2. **VEX:** One line on whether falling/rising IV triggers hedging buys or sells.
 3. **Volatility:** Quote the nearest ATM IV, realized vol, and the one-sigma move (Section 9); skip what is absent. Leave slope, skew, and the volume line (Section 10) out of the summary unless the user asks.
 4. **Key strikes & walls:** Name the largest positive strike above spot, largest negative strike below spot (with index equivalents), and the call/put walls of today's expiration when `exports/heatmap.md` lists one (otherwise the nearest priced expiration).
@@ -125,7 +127,7 @@ Both are computed across `1–30` DTE contracts ([ADR-0005](ADR-0005-gamma-flip-
 ```text
 GEX daily, <date> (data: <data line>)
 
-SPY $<spot> (~SPX <level>): <POSITIVE / NEGATIVE> gamma, flip $<flip> (~SPX <level>, <pct>)<, fragile if close>.
+SPY $<spot> (~SPX <level>): <POSITIVE / NEGATIVE> gamma, <reported flip with available equivalents and distance, fragile if close | no gamma flip within ±10% of spot>.
 VEX <value>: if IV falls, hedging <buys / sells>; if IV rises, the opposite.
 IV <near>% (realized <rv>%); one-sigma ±$<move> by <date>.
 Ceiling to watch $<strike> (~SPX <level>); fast-break support $<strike> (~SPX <level>).

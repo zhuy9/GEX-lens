@@ -14,11 +14,13 @@ Global rules in `~/.claude/CLAUDE.md` apply. This file holds project-specific ru
 
 Where an ADR and the PRD disagree, the ADR wins.
 
+Use `rg -n` to locate relevant headings and symbols before reading large files. Read only the sections needed for the task. Inspect lockfiles for dependency or resolution work. See [verification commands](README.md#verification--offline-reconciliation).
+
 | Doc | Scope & Key Rules |
 |---|---|
 | [ADR-0001](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md) | **Pricing & units:** `cash_pv_bsm_v2` (discrete cash dividends + NY Fed SOFR), GEX per 1% move, `market_inputs.py`, `rates.py`, `instruments.py`, `api.py`, and `reconcile.py`. |
 | [ADR-0002](docs/ADR-0002-index-conversion-ratios.md) | **Display-only ratios:** Daily GitHub Action writes SPX/SPY and NDX/QQQ ratios (`yfinance`) to `reference/conversion_ratios.json`. Never used in backend analytics or spot. |
-| [ADR-0003](docs/ADR-0003-automated-dividend-schedules.md) | **Automated dividends:** Same Action writes projected `SPY`/`QQQ`/`AAPL` schedules to `reference/dividend_schedules.json`. Fresh (`<= 7d`) schedules with `"declared"` events beat `"estimated"`-only schedules, then newest `reviewed_at` wins. Local `reference_inputs.json` is optional unless `rate_source == "manual"` or auto schedules are absent. |
+| [ADR-0003](docs/ADR-0003-automated-dividend-schedules.md) | **Automated dividends:** Same Action writes projected `SPY`/`QQQ`/`AAPL` schedules to `reference/dividend_schedules.json`. For [live selection](README.md#dividend-schedules--reference-inputs), filter to age 0–7 NY calendar days, then maximize `(has_declared, reviewed_at)`. Local `reference_inputs.json` is optional unless `rate_source == "manual"` or auto schedules are absent. |
 | [ADR-0004](docs/ADR-0004-daily-heatmap-for-agents.md) | **Agent daily script:** `scripts/daily_heatmap.py` fetches `SPY`/`QQQ` once a day, writes `exports/heatmap.md` + `exports/heatmap-{spy,qqq}.png` (matplotlib, `scripts/requirements.txt`; never a backend dep). Saves PNGs atomically with RFC 1123 `Creation Time` metadata. |
 | [ADR-0005](docs/ADR-0005-gamma-flip-and-vanna.md) | **Gamma flip & VEX:** Pure functions in `backend/analytics.py`; saved as optional `gamma_profile` on each snapshot and shown in both the UI and `daily_heatmap.py`. |
 | [ADR-0006](docs/ADR-0006-daily-summary-additions.md) | **Daily summary additions:** Same-day (`0` DTE) open-interest walls, a volatility line, roll-off projection, and volume, all from the snapshot already fetched. Priced scope stays `1–30` DTE; no new endpoints. |
