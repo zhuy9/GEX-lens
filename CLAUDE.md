@@ -6,8 +6,10 @@ sync Uvicorn (one worker), DuckDB. Tests use pytest and Vitest/RTL.
 
 ## Find the relevant rules
 
-ADRs override the PRD. Use `rg -n` to locate headings and symbols, then read
-the relevant sections. Inspect lockfiles for dependency or resolution work.
+ADRs override the PRD. Read only the relevant sections. For broad searches use
+`rg -n -g '!**/package-lock.json' -g '!**/*.png' PATTERN`. Include lockfiles
+for dependency or resolution work. Map large Python files with
+`rg -n '^(# ---|def |class )' backend/analytics.py`.
 See the [specs and source contracts](README.md#documentation-index).
 
 | Task | Decision |

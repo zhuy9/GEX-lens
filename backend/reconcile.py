@@ -146,6 +146,9 @@ def _quote_time_hash(
     return hashlib.sha256(canonical_json(payload).encode()).hexdigest()
 
 
+# --- Saved snapshot metadata and inputs
+
+
 def _original_metadata(dashboard: dict) -> dict:
     """Model/instrument/provenance metadata the report must surface
     (Section 12) -- "unavailable" for a legacy v1 snapshot, which predates
@@ -248,6 +251,9 @@ def _original_inputs(dashboard: dict) -> tuple[float, tuple[ResolvedDividend, ..
     market_inputs = dashboard["market_inputs"]
     events = tuple(ResolvedDividend.model_validate(e) for e in market_inputs["dividend_schedule"]["events"])
     return market_inputs["rate"]["rate_cc"], events, 0.0
+
+
+# --- Scenario inputs and pricing contexts
 
 
 def _resolve_scenario(
@@ -353,6 +359,9 @@ def _build_scenario_contexts(
     }
 
 
+# --- Baseline reproduction checks
+
+
 def _check_baseline_reproduction(
     priced: tuple[PricedQuote, ...],
     saved_priced: dict,
@@ -417,6 +426,9 @@ def _check_baseline_reproduction(
                     mismatches.append(f"surface[{e_idx}][{k_idx}]: iv {iv} != saved {saved_iv}")
 
     return mismatches
+
+
+# --- CSV, JSON and Markdown reports
 
 
 def _write_contracts_csv(
@@ -716,6 +728,9 @@ def _write_summary_md(
     lines.append("")
 
     path.write_text("\n".join(lines))
+
+
+# --- Reconciliation CLI
 
 
 def main(argv: list[str] | None = None) -> int:

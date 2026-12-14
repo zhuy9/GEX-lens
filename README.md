@@ -237,6 +237,23 @@ The scenario file requires both `manual_rate` and a schedule for the snapshot's 
 - **Guides:** [How to read the heatmap](docs/interpret-heatmap.md) · [Offline daily agent evals](docs/evals/daily-agent-cases.md)
 - **Data contracts:** [Nasdaq option chain](docs/source-contract.md) · [Nasdaq dividends](docs/dividend-source-contract.md) · [Nasdaq calendar & history](docs/calendar-and-history-source-contract.md) · [NY Fed SOFR](docs/rate-source-contract.md)
 
+### ADR-0001 by task
+
+| Task | Pricing specification |
+|---|---|
+| Architecture and imports | [§4](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#4-architecture-and-ownership) |
+| Records and configuration | [§5](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#5-canonical-records-and-configuration) |
+| Rates | [§6](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#6-rate-acquisition-and-convention) |
+| Dividend review and resolution | [§7](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#7-dividend-acquisition-review-and-resolution) |
+| Caching and refresh | [§8](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#8-reference-caching-and-refresh-behavior) |
+| Cash-dividend pricing | [§9](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#9-cash-dividend-pricing-approximation) |
+| GEX units and display | [§10](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#10-gex-units-and-display-contract) |
+| Snapshot compatibility | [§11](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#11-snapshot-schema-compatibility-and-provenance) |
+| Offline reconciliation | [§12](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#12-offline-reconciliation-command) |
+| Frontend changes | [§13](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#13-frontend-changes) |
+| Regression cases | [§14](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#14-required-numerical-and-behavioral-regression-cases) |
+| Acceptance criteria | [§15](docs/ADR-0001-pricing-inputs-dividends-and-gex-units.md#15-milestones-and-acceptance-criteria) |
+
 ---
 
 ## Data Sources & Usage Rights

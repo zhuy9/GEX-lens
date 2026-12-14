@@ -53,6 +53,9 @@ MIN_SLICE_STRIKES = 3
 INV_SQRT_2PI = 0.3989422804014327
 
 
+# --- Option pricing and implied volatility
+
+
 def bsm_price(option_type: str, s: float, k: float, t: float, r: float, q: float, sigma: float) -> float:
     d1 = (math.log(s / k) + (r - q + 0.5 * sigma * sigma) * t) / (sigma * math.sqrt(t))
     d2 = d1 - sigma * math.sqrt(t)
@@ -210,6 +213,9 @@ def price_quote(
     )
 
 
+# --- Price timing and expiry inputs
+
+
 def check_price_time_alignment(
     *,
     chain_asof: datetime | None,
@@ -331,6 +337,9 @@ def build_expiry_pricing_context(
     )
 
 
+# --- Dividend parity diagnostics
+
+
 def implied_dividend_pv(
     priced_quotes: tuple[PricedQuote, ...],
     context: ExpiryPricingContext,
@@ -384,6 +393,9 @@ def parity_dividend_warnings(
     return ()
 
 
+# --- Cash-dividend quote pricing
+
+
 def price_quote_v2(
     quote: OptionQuote,
     *,
@@ -412,6 +424,9 @@ def price_quote_v2(
         max_strike_pct=max_strike_pct,
         invalid_model_reason=invalid_model_reason,
     )
+
+
+# --- GEX, positioning and volume
 
 
 def _exposure_for(pq: PricedQuote | None, spot: float) -> float | None:
@@ -597,6 +612,9 @@ def build_volume_summary(priced_quotes: tuple[PricedQuote, ...]) -> VolumeSummar
     )
 
 
+# --- IV surface construction
+
+
 def _piecewise_linear(xs: list[float], ws: list[float], x: float) -> float | None:
     if x < xs[0] or x > xs[-1]:
         return None
@@ -737,7 +755,7 @@ def build_surface_v2(
     return _build_surface_from_forwards(priced_quotes, time_and_forward)
 
 
-# --- ADR-0005: gamma flip and vanna exposure (summary-only, not saved) ------
+# --- ADR-0005: gamma flip and vanna exposure
 
 FLIP_GRID: tuple[float, ...] = tuple(round(-0.10 + 0.0025 * i, 4) for i in range(81))  # spot -10%..+10%
 
@@ -848,6 +866,9 @@ def build_gamma_profile(
         vanna_exposure=sum(vex.values()),
         top_vanna_strikes=tuple(sorted(vex.items(), key=lambda kv: -abs(kv[1]))[:3]),
     )
+
+
+# --- Quality counts and snapshot analysis
 
 
 def build_quality_counts(
