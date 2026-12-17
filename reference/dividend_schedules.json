@@ -4,7 +4,7 @@
 	"schedules": {
 		"AAPL": {
 			"symbol": "AAPL",
-			"reviewed_at": "2026-12-16T09:39:06Z",
+			"reviewed_at": "2026-12-17T01:57:28Z",
 			"coverage_start": "2026-12-16",
 			"coverage_end": "2027-01-30",
 			"no_other_events_expected": true,
@@ -15,7 +15,7 @@
 		},
 		"QQQ": {
 			"symbol": "QQQ",
-			"reviewed_at": "2026-12-16T09:39:06Z",
+			"reviewed_at": "2026-12-17T01:57:28Z",
 			"coverage_start": "2026-12-16",
 			"coverage_end": "2027-01-30",
 			"no_other_events_expected": true,
@@ -35,7 +35,7 @@
 		},
 		"SPY": {
 			"symbol": "SPY",
-			"reviewed_at": "2026-12-16T09:39:06Z",
+			"reviewed_at": "2026-12-17T01:57:28Z",
 			"coverage_start": "2026-12-16",
 			"coverage_end": "2027-01-30",
 			"no_other_events_expected": true,
