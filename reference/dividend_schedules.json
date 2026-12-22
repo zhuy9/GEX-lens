@@ -4,54 +4,36 @@
 	"schedules": {
 		"AAPL": {
 			"symbol": "AAPL",
-			"reviewed_at": "2026-12-19T00:56:06Z",
-			"coverage_start": "2026-12-18",
-			"coverage_end": "2027-02-01",
+			"reviewed_at": "2026-12-22T02:55:40Z",
+			"coverage_start": "2026-12-21",
+			"coverage_end": "2027-02-04",
 			"no_other_events_expected": true,
 			"source_refs": [
-				"auto:update_dividends.py:yahoo-history:2026-12-18"
+				"auto:update_dividends.py:yahoo-history:2026-12-21"
 			],
 			"expected_events": []
 		},
 		"QQQ": {
 			"symbol": "QQQ",
-			"reviewed_at": "2026-12-19T00:56:06Z",
-			"coverage_start": "2026-12-18",
-			"coverage_end": "2027-02-01",
+			"reviewed_at": "2026-12-22T02:55:40Z",
+			"coverage_start": "2026-12-21",
+			"coverage_end": "2027-02-04",
 			"no_other_events_expected": true,
 			"source_refs": [
-				"auto:update_dividends.py:yahoo-history:2026-12-18"
+				"auto:update_dividends.py:yahoo-history:2026-12-21"
 			],
-			"expected_events": [
-				{
-					"event_id": "qqq-2026-12",
-					"ex_date": "2026-12-21",
-					"payment_date": null,
-					"amount": "0.751",
-					"amount_status": "estimated",
-					"source_ref": "projected; amount = 2026-09-21 actual 0.751 (Yahoo)"
-				}
-			]
+			"expected_events": []
 		},
 		"SPY": {
 			"symbol": "SPY",
-			"reviewed_at": "2026-12-19T00:56:06Z",
-			"coverage_start": "2026-12-18",
-			"coverage_end": "2027-02-01",
+			"reviewed_at": "2026-12-22T02:55:40Z",
+			"coverage_start": "2026-12-21",
+			"coverage_end": "2027-02-04",
 			"no_other_events_expected": true,
 			"source_refs": [
-				"auto:update_dividends.py:yahoo-history:2026-12-18"
+				"auto:update_dividends.py:yahoo-history:2026-12-21"
 			],
-			"expected_events": [
-				{
-					"event_id": "spy-2026-12",
-					"ex_date": "2026-12-18",
-					"payment_date": null,
-					"amount": "1.889",
-					"amount_status": "estimated",
-					"source_ref": "projected; amount = 2026-09-18 actual 1.889 (Yahoo)"
-				}
-			]
+			"expected_events": []
 		}
 	}
 }
