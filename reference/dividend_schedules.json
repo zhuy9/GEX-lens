@@ -4,34 +4,34 @@
 	"schedules": {
 		"AAPL": {
 			"symbol": "AAPL",
-			"reviewed_at": "2026-12-23T01:50:14Z",
-			"coverage_start": "2026-12-22",
-			"coverage_end": "2027-02-05",
+			"reviewed_at": "2026-12-24T02:00:31Z",
+			"coverage_start": "2026-12-23",
+			"coverage_end": "2027-02-06",
 			"no_other_events_expected": true,
 			"source_refs": [
-				"auto:update_dividends.py:yahoo-history:2026-12-22"
+				"auto:update_dividends.py:yahoo-history:2026-12-23"
 			],
 			"expected_events": []
 		},
 		"QQQ": {
 			"symbol": "QQQ",
-			"reviewed_at": "2026-12-23T01:50:14Z",
-			"coverage_start": "2026-12-22",
-			"coverage_end": "2027-02-05",
+			"reviewed_at": "2026-12-24T02:00:31Z",
+			"coverage_start": "2026-12-23",
+			"coverage_end": "2027-02-06",
 			"no_other_events_expected": true,
 			"source_refs": [
-				"auto:update_dividends.py:yahoo-history:2026-12-22"
+				"auto:update_dividends.py:yahoo-history:2026-12-23"
 			],
 			"expected_events": []
 		},
 		"SPY": {
 			"symbol": "SPY",
-			"reviewed_at": "2026-12-23T01:50:14Z",
-			"coverage_start": "2026-12-22",
-			"coverage_end": "2027-02-05",
+			"reviewed_at": "2026-12-24T02:00:31Z",
+			"coverage_start": "2026-12-23",
+			"coverage_end": "2027-02-06",
 			"no_other_events_expected": true,
 			"source_refs": [
-				"auto:update_dividends.py:yahoo-history:2026-12-22"
+				"auto:update_dividends.py:yahoo-history:2026-12-23"
 			],
 			"expected_events": []
 		}
